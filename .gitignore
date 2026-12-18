@@ -1,0 +1,23 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.sqlrag/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+coverage/
+
+# Environment & local artifacts
+.env
+.env.local
+.env*.local
+.vercel/
+*.db
+*.sqlite
+*.log
