@@ -183,7 +183,7 @@ export default function SchemaPage() {
                         id="ingest-kind"
                         value={kind}
                         onChange={(e) => handleKindChange(e.target.value as IngestKind)}
-                        className="w-full rounded-md border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 text-sm text-[#0F172A] focus:border-[#2563EB] focus:outline-none"
+                        className="w-full rounded-md border border-[#64748B] bg-white px-3 py-2 text-sm text-[#0F172A] focus:border-[#2563EB] focus:outline-none"
                       >
                         <option value="contract_markdown">Contract Markdown (pgvector)</option>
                         <option value="accounts_csv">Accounts CSV (SQL)</option>
@@ -202,7 +202,7 @@ export default function SchemaPage() {
                         value={accountId}
                         onChange={(e) => setAccountId(e.target.value)}
                         placeholder="ACC-101"
-                        className="w-full rounded-md border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 font-mono text-sm text-[#0F172A] focus:border-[#2563EB] focus:outline-none"
+                        className="w-full rounded-md border border-[#64748B] bg-white px-3 py-2 font-mono text-sm text-[#0F172A] focus:border-[#2563EB] focus:outline-none"
                       />
                     </div>
                   </div>
@@ -217,7 +217,7 @@ export default function SchemaPage() {
                         type="text"
                         value={docTitle}
                         onChange={(e) => setDocTitle(e.target.value)}
-                        className="w-full rounded-md border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 text-sm text-[#0F172A] focus:border-[#2563EB] focus:outline-none"
+                        className="w-full rounded-md border border-[#64748B] bg-white px-3 py-2 text-sm text-[#0F172A] focus:border-[#2563EB] focus:outline-none"
                       />
                     </div>
                   )}
@@ -231,7 +231,7 @@ export default function SchemaPage() {
                       type="file"
                       accept=".csv,.md,.markdown,.txt"
                       onChange={(e) => void handleFileUpload(e)}
-                      className="block w-full cursor-pointer rounded-md border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-1.5 text-xs text-[#334155] file:mr-3 file:cursor-pointer file:rounded file:border-0 file:bg-[#0F172A] file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-white hover:file:bg-[#1E293B]"
+                      className="block w-full cursor-pointer rounded-md border border-[#64748B] bg-white px-3 py-1.5 text-xs text-[#334155] file:mr-3 file:cursor-pointer file:rounded file:border-0 file:bg-[#0F172A] file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-white hover:file:bg-[#1E293B]"
                     />
                   </div>
 
@@ -245,7 +245,7 @@ export default function SchemaPage() {
                       maxLength={20000}
                       value={content}
                       onChange={(e) => setContent(e.target.value)}
-                      className="w-full rounded-md border border-[#CBD5E1] bg-[#0B1120] p-3 font-mono text-xs leading-relaxed text-[#E2E8F0] focus:border-[#2563EB] focus:outline-none"
+                      className="w-full rounded-md border border-[#64748B] bg-[#0B1120] p-3 font-mono text-xs leading-relaxed text-[#E2E8F0] focus:border-[#2563EB] focus:outline-none"
                     />
                   </div>
 

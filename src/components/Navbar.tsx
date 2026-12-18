@@ -59,7 +59,7 @@ export function Navbar() {
           </span>
         </div>
 
-        <nav aria-label="Primary navigation" className="flex items-center gap-1.5 overflow-x-auto">
+        <nav aria-label="Primary navigation" className="flex max-w-full items-center gap-1.5 overflow-x-auto pb-0.5">
           {NAV_ITEMS.map(({ href, label, Icon }) => {
             const active = pathname === href;
             return (

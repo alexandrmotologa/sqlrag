@@ -169,7 +169,7 @@ export default function HistoryPage() {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Filter question or SQL..."
-              className="rounded-md border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs text-[#0F172A] placeholder:text-[#475569] focus:border-[#2563EB] focus:outline-none"
+              className="rounded-md border border-[#64748B] bg-white px-3 py-1.5 text-xs text-[#0F172A] placeholder:text-[#475569] focus:border-[#2563EB] focus:outline-none"
             />
           </div>
         </div>

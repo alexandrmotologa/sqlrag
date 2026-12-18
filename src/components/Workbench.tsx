@@ -309,7 +309,7 @@ export function Workbench() {
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
                 placeholder="Ask across accounts, invoices, P1 incidents, and SLA contracts"
-                className="min-w-0 flex-1 rounded-md border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#0F172A] placeholder:text-[#475569] focus:border-[#2563EB] focus:bg-white focus:outline-none"
+                className="min-w-0 flex-1 rounded-md border border-[#64748B] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder:text-[#475569] focus:border-[#2563EB] focus:outline-none"
               />
               <button
                 type="submit"
@@ -337,7 +337,7 @@ export function Workbench() {
                 value={byokKey}
                 onChange={(e) => setByokKey(e.target.value)}
                 placeholder="AIza..."
-                className="w-full rounded border border-[#CBD5E1] bg-white px-3 py-1.5 font-mono text-xs text-[#0F172A] focus:border-[#2563EB] focus:outline-none"
+                className="w-full rounded border border-[#64748B] bg-white px-3 py-1.5 font-mono text-xs text-[#0F172A] focus:border-[#2563EB] focus:outline-none"
               />
             </div>
           )}
@@ -628,7 +628,7 @@ export function Workbench() {
                     value={webhookUrl}
                     onChange={(e) => setWebhookUrl(e.target.value)}
                     placeholder="https://erp.example.com/hooks/sla"
-                    className="w-full rounded border border-[#CBD5E1] bg-[#F8FAFC] px-2.5 py-1.5 font-mono text-xs text-[#0F172A] focus:border-[#2563EB] focus:outline-none"
+                    className="w-full rounded border border-[#64748B] bg-white px-2.5 py-1.5 font-mono text-xs text-[#0F172A] focus:border-[#2563EB] focus:outline-none"
                   />
                 </div>
               </div>
