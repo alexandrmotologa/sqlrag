@@ -14,11 +14,12 @@ Every SQL candidate (whether produced by Gemini, the deterministic NL-to-SQL pla
    - Verifies the root node is `exp.Select` or a set operation (`exp.Union`, `exp.Intersect`, `exp.Except`) whose branches are all `exp.Select`.
    - Rejects every mutation or command node anywhere in the tree: `Insert`, `Update`, `Delete`, `Drop`, `Alter`, `Create`, `Command`, `Merge`, `TruncateTable`, `Transaction`, `Commit`, `Rollback`, `Grant`, `Pragma`, `Use`, `Set`.
 
-3. **Table, Schema, and Column Allowlist**
+3. **Table, Schema, Wildcard, and Column Allowlist**
    - Walks all `exp.Table` nodes in the AST.
    - Blocks explicit schema prefixes (`pg_catalog`, `information_schema`, `mysql`, `sys`, `sqlrag_internal`) and returns `SQL_TABLE_NOT_ALLOWED` (HTTP 403) for any table outside `{accounts, invoices, incidents, subscriptions}` (except declared CTE names that do not shadow base tables).
+   - Blocks `SELECT *` and `table.*` wildcards (`SQL_WILDCARD_NOT_ALLOWED`, allowing `COUNT(*)`) to prevent unbounded table dumps.
    - Blocks system catalog prefixes (`pg_`, `sqlite_`) and dangerous functions (`pg_sleep`, `sleep`, `benchmark`, `load_file`, `pg_read_file`, `pg_ls_dir`, `dblink`, `lo_import`, `lo_export`, `query_to_xml`, `inet_client_addr`).
-   - Validates `exp.Column` names against the allowlisted columns of the referenced tables or visible CTE/select aliases.
+   - Validates `exp.Column` names against the allowlisted columns of referenced base tables, projected CTE columns, or declared subquery aliases.
 
 4. **Deterministic `LIMIT` Enforcement**
    - Inspects the outermost `LIMIT` expression.

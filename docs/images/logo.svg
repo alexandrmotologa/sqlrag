@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <clipPath id="squircle-clip">
+      <rect x="24" y="24" width="976" height="976" rx="220" />
+    </clipPath>
+    <linearGradient id="cyan-optic" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00f5ff"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+    <linearGradient id="amber-beak" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#ea580c"/>
+    </linearGradient>
+    <filter id="subtle-shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#000000" flood-opacity="0.12" />
+    </filter>
+  </defs>
+
+  <rect x="24" y="24" width="976" height="976" rx="220" fill="#ffffff" stroke="#e2e8f0" stroke-width="6" />
+
+  <g clip-path="url(#squircle-clip)">
+    <g transform="translate(512, 512)" filter="url(#subtle-shadow)">
+      <!-- Hexagonal Architectural Gateway -->
+      <polygon points="0,-390 338,-195 338,195 0,390 -338,195 -338,-195" fill="none" stroke="#0f172a" stroke-width="40" stroke-linejoin="round" />
+      <polygon points="0,-355 307,-177 307,177 0,355 -307,177 -307,-177" fill="none" stroke="#00f5ff" stroke-width="4" opacity="0.4" stroke-dasharray="16, 12" />
+
+      <!-- 100% Watertight Solid Base Silhouette (Sentinel Owl Head + Folded Wings) -->
+      <path d="M 0,-210 L 82,-196 L 210,-272 L 188,-128 L 272,-8 L 242,162 L 136,248 L 0,296 L -136,248 L -242,162 L -272,-8 L -188,-128 L -210,-272 L -82,-196 Z" fill="#0b0f19" />
+
+      <!-- Owl Crown & Swept Ear Tufts -->
+      <polygon points="0,-210 -82,-196 0,-112 82,-196" fill="#334155" />
+      <polygon points="-82,-196 -210,-272 -188,-128 -116,-116" fill="#1e293b" />
+      <polygon points="82,-196 210,-272 188,-128 116,-116" fill="#475569" />
+
+      <!-- Pronounced Owl V-Brow Ridges -->
+      <polygon points="0,-112 -82,-196 -116,-116 -24,-22 0,-34" fill="#475569" />
+      <polygon points="0,-112 82,-196 116,-116 24,-22 0,-34" fill="#334155" />
+
+      <!-- Facial Disc Plates -->
+      <polygon points="-116,-116 -188,-128 -204,-24 -126,28 -24,-22" fill="#1e293b" />
+      <polygon points="116,-116 188,-128 204,-24 126,28 24,-22" fill="#0f172a" />
+
+      <!-- Recessed Almond Owl Eye Sockets -->
+      <polygon points="-164,-96 -48,-62 -36,-14 -152,-30" fill="#0b0f19" />
+      <polygon points="164,-96 48,-62 36,-14 152,-30" fill="#0b0f19" />
+
+      <!-- Dual-Plane Electric Cyan Raptor Optics -->
+      <polygon points="-152,-86 -56,-56 -48,-22 -142,-36" fill="url(#cyan-optic)" />
+      <polygon points="152,-86 56,-56 48,-22 142,-36" fill="url(#cyan-optic)" />
+      <polygon points="-104,-72 -92,-68 -94,-28 -106,-30" fill="#0b0f19" />
+      <polygon points="104,-72 92,-68 94,-28 106,-30" fill="#0b0f19" />
+
+      <!-- Sharp Hooked Amber Beak (Clean Triangle Bridge) -->
+      <polygon points="0,-36 -28,-6 0,58 28,-6" fill="url(#amber-beak)" />
+      <polygon points="0,-36 28,-6 0,58" fill="#ea580c" opacity="0.55" />
+
+      <!-- Folded Wing Facets -->
+      <polygon points="-188,-128 -272,-8 -242,162 -162,118 -204,-24" fill="#334155" />
+      <polygon points="188,-128 272,-8 242,162 162,118 204,-24" fill="#1e293b" />
+      <polygon points="-242,162 -136,248 -88,186 -162,118" fill="#0f172a" />
+      <polygon points="242,162 136,248 88,186 162,118" fill="#1e293b" />
+
+      <!-- Layered Chevron Chest Armor (No Mouth Illusion) -->
+      <polygon points="0,58 -126,28 -162,118 -88,186 0,148" fill="#334155" />
+      <polygon points="0,58 126,28 162,118 88,186 0,148" fill="#1e293b" />
+      <polygon points="0,148 -88,186 -136,248 0,296" fill="#1e293b" />
+      <polygon points="0,148 88,186 136,248 0,296" fill="#0f172a" />
+
+      <!-- Subtle Cyan Telemetry Chevron on Chest -->
+      <polygon points="0,132 -54,174 0,214 54,174" fill="#0b0f19" />
+      <polygon points="0,148 -36,174 0,198 36,174" fill="url(#cyan-optic)" />
+    </g>
+  </g>
+</svg>
