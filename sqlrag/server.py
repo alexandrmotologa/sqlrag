@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import csv
 import io
+import math
 import os
 import sqlite3
 import uuid
+from datetime import datetime
 from typing import Any
 
 import httpx
@@ -80,8 +82,12 @@ def run_query(payload: QueryRequest, request: Request) -> QueryResponse:
     workspace_id = store.ensure_workspace(payload.session_key)
     request_id = f"req_{uuid.uuid4().hex[:10]}"
 
-    ip_hash = hash_ip(_extract_client_ip(request))
-    allow_llm, remaining = store.consume_llm_quota(ip_hash)
+    is_initial_preview = payload.skip_audit and not payload.custom_sql and not payload.byok_gemini_key
+    if is_initial_preview:
+        allow_llm, remaining = False, 8
+    else:
+        ip_hash = hash_ip(_extract_client_ip(request))
+        allow_llm, remaining = store.consume_llm_quota(ip_hash)
 
     plan = plan_query(
         question=payload.question,
@@ -140,7 +146,7 @@ def run_query(payload: QueryRequest, request: Request) -> QueryResponse:
                 citations=citations,
                 proposed_outbox=[],
                 rate_limit_remaining=remaining,
-                storage_backend=store.backend_name,
+                storage_backend=store.effective_backend,
             )
             return JSONResponse(status_code=403, content=blocked_resp.model_dump())
 
@@ -208,25 +214,26 @@ def run_query(payload: QueryRequest, request: Request) -> QueryResponse:
     )
     proposed_outbox = store.create_outbox_proposals(workspace_id, raw_proposals) if raw_proposals else []
 
-    store.save_audit(
-        workspace_id,
-        {
-            "request_id": request_id,
-            "question": payload.question,
-            "dialect": payload.dialect,
-            "route_mode": plan.route_mode,
-            "decision": ast_guard.decision,
-            "logical_sql": ast_guard.logical_sql,
-            "postgres_sql": ast_guard.postgres_sql,
-            "mysql_sql": ast_guard.mysql_sql,
-            "sql_ms": sql_result.sql_ms,
-            "vector_ms": vector_ms,
-            "matched_account_ids": sql_result.matched_account_ids,
-            "sql_row_count": sql_result.row_count,
-            "chunk_count": len(vector_hits),
-            "answer_summary": answer_md,
-        },
-    )
+    if not is_initial_preview:
+        store.save_audit(
+            workspace_id,
+            {
+                "request_id": request_id,
+                "question": payload.question,
+                "dialect": payload.dialect,
+                "route_mode": plan.route_mode,
+                "decision": ast_guard.decision,
+                "logical_sql": ast_guard.logical_sql,
+                "postgres_sql": ast_guard.postgres_sql,
+                "mysql_sql": ast_guard.mysql_sql,
+                "sql_ms": sql_result.sql_ms,
+                "vector_ms": vector_ms,
+                "matched_account_ids": sql_result.matched_account_ids,
+                "sql_row_count": sql_result.row_count,
+                "chunk_count": len(vector_hits),
+                "answer_summary": answer_md,
+            },
+        )
 
     return QueryResponse(
         request_id=request_id,
@@ -244,7 +251,7 @@ def run_query(payload: QueryRequest, request: Request) -> QueryResponse:
         citations=citations,
         proposed_outbox=proposed_outbox,
         rate_limit_remaining=remaining,
-        storage_backend=store.backend_name,
+        storage_backend=store.effective_backend,
     )
 
 
@@ -255,6 +262,61 @@ def get_schema(session_key: str = "demo-default") -> dict[str, Any]:
     summary = store.get_schema_summary(workspace_id)
     summary["storage_backend"] = store.backend_name
     return summary
+
+
+def _validate_csv_rows(kind: str, rows: list[dict[str, Any]]) -> None:
+    """Validate CSV field types and date formats before persistence."""
+    for row_idx, row in enumerate(rows, start=1):
+        for key, val in row.items():
+            if key is None:
+                raise HTTPException(status_code=400, detail=f"Row {row_idx} has extra unmapped CSV columns.")
+            if key != "resolved" and not str(val or "").strip():
+                raise HTTPException(status_code=400, detail=f"Row {row_idx} column '{key}' cannot be empty.")
+
+        if kind == "accounts_csv":
+            try:
+                arr = float(row["arr_eur"])
+            except (TypeError, ValueError) as exc:
+                raise HTTPException(
+                    status_code=400, detail=f"Row {row_idx} invalid arr_eur '{row['arr_eur']}': must be a number."
+                ) from exc
+            if not math.isfinite(arr) or arr < 0:
+                raise HTTPException(status_code=400, detail=f"Row {row_idx} arr_eur must be non-negative.")
+
+        if kind == "incidents_csv":
+            try:
+                mins = int(row["downtime_minutes"])
+            except (TypeError, ValueError) as exc:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Row {row_idx} invalid downtime_minutes '{row['downtime_minutes']}': must be an integer.",
+                ) from exc
+            if mins < 0:
+                raise HTTPException(status_code=400, detail=f"Row {row_idx} downtime_minutes must be >= 0.")
+            try:
+                datetime.strptime(str(row["occurred_at"]).strip(), "%Y-%m-%d")
+            except ValueError as exc:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Row {row_idx} invalid occurred_at '{row['occurred_at']}': expected YYYY-MM-DD.",
+                ) from exc
+
+        if kind == "invoices_csv":
+            try:
+                amt = float(row["amount_eur"])
+            except (TypeError, ValueError) as exc:
+                raise HTTPException(
+                    status_code=400, detail=f"Row {row_idx} invalid amount_eur '{row['amount_eur']}': must be a number."
+                ) from exc
+            if not math.isfinite(amt) or amt < 0:
+                raise HTTPException(status_code=400, detail=f"Row {row_idx} amount_eur must be non-negative.")
+            try:
+                datetime.strptime(str(row["issued_at"]).strip(), "%Y-%m-%d")
+            except ValueError as exc:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Row {row_idx} invalid issued_at '{row['issued_at']}': expected YYYY-MM-DD.",
+                ) from exc
 
 
 @app.post("/api/ingest")
@@ -280,7 +342,11 @@ def ingest_data(payload: IngestRequest) -> dict[str, Any]:
         return {"ingested": count, "kind": payload.kind, "storage_backend": store.backend_name}
 
     reader = csv.DictReader(io.StringIO(payload.content.strip()))
-    rows = [dict(r) for r in reader if any(str(v or "").strip() for v in r.values())]
+    rows = [
+        {str(k).strip(): str(v).strip() for k, v in r.items() if k is not None}
+        for r in reader
+        if any(str(v or "").strip() for v in r.values())
+    ]
     if not rows:
         raise HTTPException(status_code=400, detail="CSV input contains zero data rows.")
 
@@ -294,12 +360,17 @@ def ingest_data(payload: IngestRequest) -> dict[str, Any]:
     if missing:
         raise HTTPException(status_code=400, detail=f"Missing required CSV columns: {', '.join(sorted(missing))}")
 
-    if payload.kind == "accounts_csv":
-        count = store.ingest_accounts(workspace_id, rows)
-    elif payload.kind == "incidents_csv":
-        count = store.ingest_incidents(workspace_id, rows)
-    else:
-        count = store.ingest_invoices(workspace_id, rows)
+    _validate_csv_rows(payload.kind, rows)
+
+    try:
+        if payload.kind == "accounts_csv":
+            count = store.ingest_accounts(workspace_id, rows)
+        elif payload.kind == "incidents_csv":
+            count = store.ingest_incidents(workspace_id, rows)
+        else:
+            count = store.ingest_invoices(workspace_id, rows)
+    except (sqlite3.Error, httpx.HTTPError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=f"Database rejected ingested rows: {exc}") from exc
 
     return {"ingested": count, "kind": payload.kind, "storage_backend": store.backend_name}
 

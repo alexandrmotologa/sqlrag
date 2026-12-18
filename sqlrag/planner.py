@@ -160,17 +160,17 @@ def _deterministic_plan(question: str, dialect: Dialect) -> PlannedExecution:
     op, threshold = _detect_incident_threshold(lowered)
 
     if any(kw in lowered for kw in ("invoice", "overdue", "open", "billing", "unpaid")):
-        where_parts = ["1 = 1"]
-        if "overdue" in lowered:
+        where_parts = ["COALESCE(a.status, '') NOT ILIKE '%archived%'" if dialect == "postgresql" else "LOWER(COALESCE(a.status, '')) NOT LIKE LOWER('%archived%')"]
+        if "overdue" in lowered and "open" not in lowered:
             where_parts.append("inv.status = 'Overdue'")
-        elif "open" in lowered:
+        elif "overdue" in lowered or "open" in lowered:
             where_parts.append("inv.status IN ('Open', 'Overdue')")
         if country:
             where_parts.append(f"a.country = '{country}'")
         if quarter:
             where_parts.append(f"inv.quarter = '{quarter}'")
         sql = (
-            "SELECT a.account_id, a.name, a.country, inv.invoice_id, inv.quarter, "
+            "SELECT a.account_id, a.name, a.country, a.arr_eur, inv.invoice_id, inv.quarter, "
             "inv.amount_eur, inv.status "
             "FROM accounts a "
             "JOIN invoices inv ON inv.account_id = a.account_id "
@@ -208,18 +208,25 @@ def _deterministic_plan(question: str, dialect: Dialect) -> PlannedExecution:
     if any(kw in lowered for kw in ("p1", "p2", "incident", "incidents", "outage", "downtime", "breach")):
         sev = "P2" if "p2" in lowered and "p1" not in lowered else "P1"
         q_filter = quarter or "Q4"
-        where_parts = [f"i.severity = '{sev}'", f"i.quarter = '{q_filter}'"]
+        status_clause = (
+            "COALESCE(a.status, '') NOT ILIKE '%archived%'"
+            if dialect == "postgresql"
+            else "LOWER(COALESCE(a.status, '')) NOT LIKE LOWER('%archived%')"
+        )
+        where_parts = [f"i.severity = '{sev}'", f"i.quarter = '{q_filter}'", status_clause]
         if country:
             where_parts.append(f"a.country = '{country}'")
         if "enterprise" in lowered:
             where_parts.append("a.segment = 'Enterprise'")
-        like_clause = "a.sla_tier ILIKE '%99.9%'" if dialect == "postgresql" else "a.sla_tier LIKE '%99.9%'"
         if "99.95" in lowered or "99.99" in lowered:
-            where_parts.append(like_clause)
+            where_parts.append(
+                "a.sla_tier ILIKE '%99.9%'" if dialect == "postgresql" else "LOWER(a.sla_tier) LIKE LOWER('%99.9%')"
+            )
         sql = (
             "SELECT a.account_id, a.name, a.country, a.segment, a.arr_eur, a.sla_tier, "
             "COUNT(i.incident_id) AS p1_incidents, "
-            "SUM(i.downtime_minutes) AS total_downtime_min "
+            "SUM(i.downtime_minutes) AS total_downtime_min, "
+            "STRING_AGG(i.incident_id, ', ') AS incident_ids "
             "FROM accounts a "
             "JOIN incidents i ON i.account_id = a.account_id "
             f"WHERE {' AND '.join(where_parts)} "

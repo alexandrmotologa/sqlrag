@@ -141,9 +141,11 @@ def _is_select_root(node: exp.Expression) -> bool:
     return False
 
 
-def _collect_cte_aliases(tree: exp.Expression) -> tuple[set[str], set[str], bool]:
-    """Collect CTE names, declared table aliases, and whether any CTE shadows base tables."""
-    cte_names: set[str] = set()
+def _collect_cte_aliases(
+    tree: exp.Expression,
+) -> tuple[dict[str, set[str]], set[str], bool]:
+    """Collect CTE projected columns, declared aliases, and base-table shadowing."""
+    cte_columns: dict[str, set[str]] = {}
     table_aliases: set[str] = set()
     select_aliases: set[str] = set()
 
@@ -151,8 +153,14 @@ def _collect_cte_aliases(tree: exp.Expression) -> tuple[set[str], set[str], bool
         alias = cte.alias_or_name.lower()
         if alias:
             if alias in ALLOWED_TABLES:
-                return cte_names, select_aliases, True
-            cte_names.add(alias)
+                return cte_columns, select_aliases, True
+            proj_cols: set[str] = set()
+            if isinstance(cte.this, exp.Select):
+                for proj in cte.this.expressions:
+                    col_alias = (proj.alias_or_name or "").lower()
+                    if col_alias:
+                        proj_cols.add(col_alias)
+            cte_columns[alias] = proj_cols
 
     for tbl in tree.find_all(exp.Table):
         if tbl.alias:
@@ -162,7 +170,7 @@ def _collect_cte_aliases(tree: exp.Expression) -> tuple[set[str], set[str], bool
         if alias_node.alias:
             select_aliases.add(alias_node.alias.lower())
 
-    return cte_names, table_aliases | select_aliases, False
+    return cte_columns, table_aliases | select_aliases, False
 
 
 def _apply_limit_cap(tree: exp.Expression) -> tuple[int, bool]:
@@ -259,7 +267,7 @@ def validate_and_transpile_sql(raw_sql: str, dialect: Dialect = "postgresql") ->
             ast_node_type=tree.__class__.__name__,
         )
 
-    cte_names, known_aliases, shadows_base = _collect_cte_aliases(tree)
+    cte_columns, known_aliases, shadows_base = _collect_cte_aliases(tree)
     if shadows_base:
         return AstGuardResult(
             allowed=False,
@@ -280,6 +288,10 @@ def validate_and_transpile_sql(raw_sql: str, dialect: Dialect = "postgresql") ->
 
     referenced_tables: list[str] = []
     alias_to_table: dict[str, str] = {}
+    alias_to_cte: dict[str, str] = {}
+    subquery_aliases: set[str] = {
+        sub.alias.lower() for sub in tree.find_all(exp.Subquery) if sub.alias
+    }
 
     for tbl in tree.find_all(exp.Table):
         schema_name = (tbl.db or "").lower()
@@ -302,7 +314,9 @@ def validate_and_transpile_sql(raw_sql: str, dialect: Dialect = "postgresql") ->
                 decision="SQL_TABLE_NOT_ALLOWED",
                 reason=f"Blocked system catalog table '{table_name}'.",
             )
-        if table_name in cte_names:
+        if table_name in cte_columns:
+            cte_alias = (tbl.alias or table_name).lower()
+            alias_to_cte[cte_alias] = table_name
             continue
         if table_name not in ALLOWED_TABLES:
             return AstGuardResult(
@@ -322,15 +336,32 @@ def validate_and_transpile_sql(raw_sql: str, dialect: Dialect = "postgresql") ->
             reason="Query must reference at least one allowlisted domain table.",
         )
 
+    for star in tree.find_all(exp.Star):
+        if not isinstance(star.parent, exp.Count):
+            return AstGuardResult(
+                allowed=False,
+                decision="SQL_WILDCARD_NOT_ALLOWED",
+                reason="Wildcard SELECT * is blocked to prevent unbounded table dumps; specify explicit columns.",
+                ast_node_type="Star",
+            )
+
     allowed_cols_for_query: set[str] = set()
     for tbl_name in referenced_tables:
         allowed_cols_for_query |= ALLOWED_TABLES[tbl_name]
+    for cte_cols in cte_columns.values():
+        allowed_cols_for_query |= cte_cols
     allowed_cols_for_query |= known_aliases
 
     for col in tree.find_all(exp.Column):
         col_name = (col.name or "").lower()
-        if not col_name or col_name == "*":
+        if not col_name:
             continue
+        if col_name == "*":
+            return AstGuardResult(
+                allowed=False,
+                decision="SQL_WILDCARD_NOT_ALLOWED",
+                reason="Wildcard table.* is blocked; specify explicit columns.",
+            )
         col_table = (col.table or "").lower()
         if col_table and col_table in alias_to_table:
             target_tbl = alias_to_table[col_table]
@@ -340,7 +371,28 @@ def validate_and_transpile_sql(raw_sql: str, dialect: Dialect = "postgresql") ->
                     decision="SQL_COLUMN_NOT_ALLOWED",
                     reason=f"Column '{col_table}.{col_name}' does not exist on table '{target_tbl}'.",
                 )
-        elif not col_table and col_name not in allowed_cols_for_query:
+        elif col_table and col_table in alias_to_cte:
+            target_cte = alias_to_cte[col_table]
+            if cte_columns[target_cte] and col_name not in cte_columns[target_cte]:
+                return AstGuardResult(
+                    allowed=False,
+                    decision="SQL_COLUMN_NOT_ALLOWED",
+                    reason=f"Column '{col_table}.{col_name}' is not projected by CTE '{target_cte}'.",
+                )
+        elif col_table and col_table in subquery_aliases:
+            if col_name not in allowed_cols_for_query:
+                return AstGuardResult(
+                    allowed=False,
+                    decision="SQL_COLUMN_NOT_ALLOWED",
+                    reason=f"Column '{col_table}.{col_name}' is not in the allowlisted schema.",
+                )
+        elif col_table:
+            return AstGuardResult(
+                allowed=False,
+                decision="SQL_COLUMN_NOT_ALLOWED",
+                reason=f"Table alias '{col_table}' is not declared in this query.",
+            )
+        elif col_name not in allowed_cols_for_query:
             return AstGuardResult(
                 allowed=False,
                 decision="SQL_COLUMN_NOT_ALLOWED",

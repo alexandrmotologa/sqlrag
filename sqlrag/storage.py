@@ -91,6 +91,10 @@ class SQLiteStore:
 
     backend_name = "sqlite"
 
+    @property
+    def effective_backend(self) -> str:
+        return self.backend_name
+
     def __init__(self, db_path: str | None = None) -> None:
         raw_path = db_path or os.getenv("SQLRAG_SQLITE_PATH", ".sqlrag/sqlrag.db")
         if raw_path != ":memory:":
@@ -729,7 +733,12 @@ class SupabaseStore:
         self.anon_key = anon_key.strip()
         self.server_secret = server_secret.strip()
         self._seeded = False
+        self.used_fallback = False
         self._fallback = SQLiteStore(db_path=":memory:")
+
+    @property
+    def effective_backend(self) -> str:
+        return "supabase_fallback_memory" if self.used_fallback else self.backend_name
 
     def _headers(self, extra: dict[str, str] | None = None) -> dict[str, str]:
         hdrs = {
@@ -820,6 +829,7 @@ class SupabaseStore:
 
     def execute_readonly_sql(self, logical_sql: str, workspace_id: str) -> tuple[list[str], list[dict[str, Any]], float]:
         t0 = time.perf_counter()
+        self.used_fallback = False
         try:
             with httpx.Client(timeout=8.0) as client:
                 self._ensure_demo_seed(client)
@@ -841,6 +851,7 @@ class SupabaseStore:
                 return columns, rows, elapsed_ms
         except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
             logger.warning("Supabase execute_readonly_sql fallback (%s)", exc.__class__.__name__)
+            self.used_fallback = True
             return self._fallback.execute_readonly_sql(logical_sql, workspace_id)
 
     def search_chunks(
@@ -892,6 +903,7 @@ class SupabaseStore:
                 return hits, elapsed_ms
         except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
             logger.warning("Supabase search_chunks fallback (%s)", exc.__class__.__name__)
+            self.used_fallback = True
             return self._fallback.search_chunks(query_vec, account_ids, top_k, include_global, workspace_id)
 
     def consume_llm_quota(self, ip_hash: str) -> tuple[bool, int]:

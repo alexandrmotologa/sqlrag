@@ -48,6 +48,36 @@ export default function SchemaPage() {
     setStatusMsg(null);
   }
 
+  async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 4 * 1024 * 1024) {
+      setStatusMsg({ ok: false, text: "File exceeds the 4 MB upload limit." });
+      return;
+    }
+    const text = await file.text();
+    if (text.length > 20000) {
+      setStatusMsg({
+        ok: false,
+        text: `File has ${text.length.toLocaleString()} characters; maximum accepted payload is 20,000 characters.`,
+      });
+      return;
+    }
+    const lower = file.name.toLowerCase();
+    if (lower.endsWith(".md") || lower.endsWith(".markdown") || lower.endsWith(".txt")) {
+      setKind("contract_markdown");
+      setDocTitle(file.name.replace(/\.(md|markdown|txt)$/i, ""));
+    } else if (lower.includes("incident")) {
+      setKind("incidents_csv");
+    } else if (lower.includes("invoice")) {
+      setKind("invoices_csv");
+    } else if (lower.endsWith(".csv")) {
+      setKind("accounts_csv");
+    }
+    setContent(text);
+    setStatusMsg({ ok: true, text: `Loaded '${file.name}' (${text.length.toLocaleString()} chars). Review and click Ingest & Embed.` });
+  }
+
   async function handleIngest(e: React.FormEvent) {
     e.preventDefault();
     setSubmitting(true);
@@ -191,6 +221,19 @@ export default function SchemaPage() {
                       />
                     </div>
                   )}
+
+                  <div>
+                    <label htmlFor="ingest-file-input" className="mb-1 block text-xs font-medium text-[#0F172A]">
+                      Upload CSV or Markdown file (max 4 MB / 20,000 characters)
+                    </label>
+                    <input
+                      id="ingest-file-input"
+                      type="file"
+                      accept=".csv,.md,.markdown,.txt"
+                      onChange={(e) => void handleFileUpload(e)}
+                      className="block w-full cursor-pointer rounded-md border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-1.5 text-xs text-[#334155] file:mr-3 file:cursor-pointer file:rounded file:border-0 file:bg-[#0F172A] file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-white hover:file:bg-[#1E293B]"
+                    />
+                  </div>
 
                   <div>
                     <label htmlFor="ingest-content" className="mb-1 block text-xs font-medium text-[#0F172A]">

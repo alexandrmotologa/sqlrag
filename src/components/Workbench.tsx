@@ -69,6 +69,66 @@ function formatCellValue(key: string, val: unknown): string {
   return String(val);
 }
 
+function renderInlineMarkdown(text: string): React.ReactNode[] {
+  const tokens = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  return tokens.map((part, idx) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={idx} className="font-semibold text-[#0F172A]">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code
+          key={idx}
+          className="rounded bg-[#F1F5F9] px-1.5 py-0.5 font-mono text-xs text-[#1D4ED8]"
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return <span key={idx}>{part}</span>;
+  });
+}
+
+function GroundedMarkdown({ text }: { text: string }) {
+  const lines = text.split("\n");
+  const blocks: React.ReactNode[] = [];
+  let listItems: string[] = [];
+
+  const flushList = (keyPrefix: number) => {
+    if (listItems.length === 0) return;
+    blocks.push(
+      <ul key={`list-${keyPrefix}`} className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-[#0F172A]">
+        {listItems.map((item, j) => (
+          <li key={j}>{renderInlineMarkdown(item)}</li>
+        ))}
+      </ul>
+    );
+    listItems = [];
+  };
+
+  lines.forEach((rawLine, idx) => {
+    const trimmed = rawLine.trim();
+    if (trimmed.startsWith("- ")) {
+      listItems.push(trimmed.slice(2));
+    } else {
+      flushList(idx);
+      if (trimmed) {
+        blocks.push(
+          <p key={`p-${idx}`} className="text-sm leading-relaxed text-[#0F172A]">
+            {renderInlineMarkdown(trimmed)}
+          </p>
+        );
+      }
+    }
+  });
+  flushList(lines.length);
+  return <div className="mt-3 space-y-2">{blocks}</div>;
+}
+
 export function Workbench() {
   const [question, setQuestion] = useState(PRESETS[0].question);
   const [dialect, setDialect] = useState<Dialect>("postgresql");
@@ -83,7 +143,12 @@ export function Workbench() {
   const [actionToast, setActionToast] = useState<string | null>(null);
 
   const executeQuery = useCallback(
-    async (q: string, targetDialect: Dialect, customSql?: string) => {
+    async (
+      q: string,
+      targetDialect: Dialect,
+      customSql?: string,
+      options?: { skipAudit?: boolean }
+    ) => {
       const trimmed = q.trim();
       if (!trimmed) return;
       setLoading(true);
@@ -101,6 +166,7 @@ export function Workbench() {
             session_key: sessionKey,
             top_k: 5,
             byok_gemini_key: byokKey.trim() || null,
+            skip_audit: Boolean(options?.skipAudit),
           }),
         });
         const data = (await res.json()) as QueryResponse & { detail?: string };
@@ -119,7 +185,16 @@ export function Workbench() {
   );
 
   useEffect(() => {
-    void executeQuery(PRESETS[0].question, "postgresql");
+    const params = new URLSearchParams(window.location.search);
+    const paramQ = params.get("q")?.trim();
+    const paramDialect = params.get("dialect") === "mysql" ? "mysql" : "postgresql";
+    if (paramQ) {
+      setQuestion(paramQ);
+      setDialect(paramDialect);
+      void executeQuery(paramQ, paramDialect);
+      return;
+    }
+    void executeQuery(PRESETS[0].question, "postgresql", undefined, { skipAudit: true });
   }, [executeQuery]);
 
   async function handleOutboxAction(proposalId: string, action: "approve" | "reject") {
@@ -338,6 +413,11 @@ export function Workbench() {
               <span>SQL: {result.sql_result.sql_ms.toFixed(1)} ms</span>
               <span>Vector: {result.vector_ms.toFixed(1)} ms</span>
               <span>Planner: {result.planner_source}</span>
+              {result.storage_backend === "supabase_fallback_memory" && (
+                <span className="rounded bg-[#FEF3C7] px-2 py-0.5 text-[#92400E]">
+                  Fallback Memory Active
+                </span>
+              )}
             </div>
           </section>
 
@@ -474,13 +554,7 @@ export function Workbench() {
               </span>
             </div>
 
-            <div className="mt-3 space-y-1.5 text-sm leading-relaxed text-[#0F172A]">
-              {result.answer_markdown.split("\n").map((line, i) => (
-                <p key={i} className="whitespace-pre-wrap">
-                  {line}
-                </p>
-              ))}
-            </div>
+            <GroundedMarkdown text={result.answer_markdown} />
 
             {result.citations.length > 0 && (
               <div

@@ -8,8 +8,32 @@ from typing import Any
 from sqlrag.models import CitationBinding, RouteMode, SqlExecutionResult, VectorChunkHit
 
 
-def _extract_credit_pct(text: str) -> float | None:
-    match = re.search(r"(\d+(?:\.\d+)?)\s*%\s*(?:quarterly\s+invoice\s+)?(?:service\s+|sla\s+|warning\s+)?credit", text, re.IGNORECASE)
+def _evaluate_credit_pct(text: str, p1_count: int | None) -> float | None:
+    """Evaluate contractual credit percentage while respecting incident thresholds."""
+    lowered = text.lower()
+    if "p2 incidents do not accrue" in lowered and (p1_count is None or p1_count == 0):
+        return None
+
+    # Handle tiered escalator clauses like "Two P1 outages ... 5% ... more than two ... 20%"
+    tiered = re.search(
+        r"two\s+p1\s+outages.*?(\d+(?:\.\d+)?)\s*%.*?more\s+than\s+two\s+p1\s+outages.*?(\d+(?:\.\d+)?)\s*%",
+        text,
+        re.IGNORECASE | re.DOTALL,
+    )
+    if tiered:
+        if p1_count is None or p1_count < 2:
+            return None
+        return float(tiered.group(2)) if p1_count > 2 else float(tiered.group(1))
+
+    # Threshold clauses requiring > 2 P1 incidents
+    if re.search(r"(more\s+than\s+2|exceed\s+2|exceeding\s+2)", lowered) and (p1_count is None or p1_count <= 2):
+        return None
+
+    match = re.search(
+        r"(\d+(?:\.\d+)?)\s*%\s*(?:quarterly\s+invoice\s+)?(?:service\s+|sla\s+|warning\s+)?credit",
+        text,
+        re.IGNORECASE,
+    )
     if match:
         return float(match.group(1))
     return None
@@ -100,8 +124,13 @@ def synthesize_grounded_answer(
             )
         return "\n".join(lines), citations, proposals
 
-    # HYBRID_SQL_PLUS_RAG fusion
-    total_arr = sum(float(r.get("arr_eur") or 0.0) for r in sql_result.rows)
+    # HYBRID_SQL_PLUS_RAG fusion (deduplicate ARR across multiple invoices/rows per account)
+    unique_arr_by_acct: dict[str, float] = {}
+    for row in sql_result.rows:
+        aid = str(row.get("account_id") or "")
+        if aid and aid not in unique_arr_by_acct:
+            unique_arr_by_acct[aid] = float(row.get("arr_eur") or 0.0)
+    total_arr = sum(unique_arr_by_acct.values())
     lines.append(
         f"**Dual-Plane Synthesis ({sql_result.row_count} SQL row(s), EUR {total_arr:,.2f} ARR in scope):**"
     )
@@ -113,7 +142,8 @@ def synthesize_grounded_answer(
         acct_chunks = chunks_by_acct.get(acct_id, [])
         top_chunk = acct_chunks[0] if acct_chunks else None
 
-        credit_pct = _extract_credit_pct(top_chunk.content) if top_chunk else None
+        p1_count = int(row["p1_incidents"]) if row.get("p1_incidents") is not None else None
+        credit_pct = _evaluate_credit_pct(top_chunk.content, p1_count) if top_chunk else None
         quarterly_base = float(row.get("amount_eur") or (float(row.get("arr_eur") or 0.0) / 4.0))
         credit_eur: float | None = None
         if credit_pct is not None and quarterly_base > 0:
@@ -148,8 +178,14 @@ def synthesize_grounded_answer(
             )
         )
 
-        p1_count = int(row.get("p1_incidents") or 0)
-        if top_chunk and credit_pct is not None and credit_eur is not None and (p1_count >= 2 or "breach" in question.lower() or "credit" in question.lower() or "penalty" in question.lower()):
+        if (
+            top_chunk
+            and credit_pct is not None
+            and credit_eur is not None
+            and p1_count is not None
+            and p1_count >= 2
+            and ("breach" in question.lower() or "credit" in question.lower() or "penalty" in question.lower() or p1_count > 2)
+        ):
             proposals.append(
                 {
                     "account_id": acct_id,

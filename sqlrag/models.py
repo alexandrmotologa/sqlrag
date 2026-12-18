@@ -15,6 +15,7 @@ GuardDecision = Literal[
     "BLOCKED_MULTI_STATEMENT",
     "SQL_TABLE_NOT_ALLOWED",
     "SQL_COLUMN_NOT_ALLOWED",
+    "SQL_WILDCARD_NOT_ALLOWED",
     "SQL_SYNTAX_ERROR",
     "BLOCKED_FORBIDDEN_FUNCTION",
 ]
@@ -29,6 +30,7 @@ class QueryRequest(BaseModel):
     session_key: str = Field(default="demo-default", min_length=1, max_length=120)
     top_k: int = Field(default=5, ge=1, le=10)
     byok_gemini_key: str | None = Field(default=None, max_length=256)
+    skip_audit: bool = False
 
 
 class AstGuardResult(BaseModel):

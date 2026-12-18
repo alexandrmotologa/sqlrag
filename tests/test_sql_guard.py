@@ -61,6 +61,26 @@ def test_injects_and_clamps_limit_and_transpiles_dialects() -> None:
     assert over_limit.limit_clamped
 
 
+def test_blocks_wildcards_and_unprojected_cte_columns() -> None:
+    star = validate_and_transpile_sql("SELECT * FROM accounts")
+    assert not star.allowed
+    assert star.decision == "SQL_WILDCARD_NOT_ALLOWED"
+
+    tbl_star = validate_and_transpile_sql("SELECT a.* FROM accounts a")
+    assert not tbl_star.allowed
+    assert tbl_star.decision == "SQL_WILDCARD_NOT_ALLOWED"
+
+    count_star = validate_and_transpile_sql("SELECT a.country, COUNT(*) AS cnt FROM accounts a GROUP BY a.country")
+    assert count_star.allowed
+
+    bad_cte_col = validate_and_transpile_sql(
+        "WITH p1 AS (SELECT account_id FROM incidents) "
+        "SELECT a.account_id, p1.nonexistent FROM accounts a JOIN p1 ON p1.account_id = a.account_id"
+    )
+    assert not bad_cte_col.allowed
+    assert bad_cte_col.decision == "SQL_COLUMN_NOT_ALLOWED"
+
+
 def test_allows_cte_with_select_and_blocks_shadowing() -> None:
     good_cte = validate_and_transpile_sql(
         "WITH p1_counts AS (SELECT account_id, COUNT(incident_id) AS cnt FROM incidents WHERE severity = 'P1' GROUP BY account_id) "

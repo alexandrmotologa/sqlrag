@@ -134,3 +134,62 @@ def test_custom_ingest_and_outbox_human_gate_and_ssrf_guard() -> None:
     assert csv_resp.status_code == 200
     assert "text/csv" in csv_resp.headers["content-type"]
     assert "request_id" in csv_resp.text
+
+
+def test_invoices_include_deduped_arr_and_skip_audit_flag() -> None:
+    client = _setup_client()
+    inv = client.post(
+        "/api/query",
+        json={
+            "question": "Show overdue or open Q4 invoices with account ARR and what billing grace or credit offset rules apply in their contract.",
+            "dialect": "postgresql",
+            "session_key": "test-inv-arr",
+            "skip_audit": True,
+        },
+    )
+    assert inv.status_code == 200
+    data = inv.json()
+    assert "arr_eur" in data["sql_result"]["columns"]
+    assert "EUR 0.00 ARR in scope" not in data["answer_markdown"]
+    assert data["proposed_outbox"] == []
+
+    hist = client.get("/api/history", params={"session_key": "test-inv-arr"})
+    assert hist.json()["audits"] == []
+
+
+def test_ingest_rejects_malformed_csv_types_with_400() -> None:
+    client = _setup_client()
+    bad_arr = client.post(
+        "/api/ingest",
+        json={
+            "session_key": "test-bad-csv",
+            "kind": "accounts_csv",
+            "content": "account_id,name,country,segment,arr_eur,sla_tier,status\nACC-999,Bad Co,DE,Enterprise,not_a_number,Standard,Active",
+        },
+    )
+    assert bad_arr.status_code == 400
+    assert "arr_eur" in bad_arr.json()["detail"]
+
+    bad_date = client.post(
+        "/api/ingest",
+        json={
+            "session_key": "test-bad-csv",
+            "kind": "incidents_csv",
+            "content": "incident_id,account_id,severity,quarter,downtime_minutes,root_cause,occurred_at\nINC-999,ACC-101,P1,Q4,30,Timeout,18-12-2026",
+        },
+    )
+    assert bad_date.status_code == 400
+    assert "occurred_at" in bad_date.json()["detail"]
+
+
+def test_sla_threshold_respects_tiered_and_min_counts() -> None:
+    from sqlrag.synthesizer import _evaluate_credit_pct
+
+    elbe = "Service credits apply only when Priority-1 incidents exceed 2 per quarter (10% credit tier); single-incident quarters carry no financial credit."
+    assert _evaluate_credit_pct(elbe, 1) is None
+    assert _evaluate_credit_pct(elbe, 3) == 10.0
+
+    isar = "Two P1 outages in a quarter trigger a 5% warning credit; more than two P1 outages escalate to a 20% SLA credit."
+    assert _evaluate_credit_pct(isar, 1) is None
+    assert _evaluate_credit_pct(isar, 2) == 5.0
+    assert _evaluate_credit_pct(isar, 3) == 20.0
