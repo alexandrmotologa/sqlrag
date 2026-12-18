@@ -12,6 +12,8 @@ node_modules/
 .next/
 out/
 coverage/
+next-env.d.ts
+tsconfig.tsbuildinfo
 
 # Environment & local artifacts
 .env

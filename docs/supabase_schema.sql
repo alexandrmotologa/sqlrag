@@ -13,6 +13,7 @@ create table if not exists sqlrag_internal.app_config (
 );
 
 revoke all on schema sqlrag_internal from public, anon, authenticated;
+grant usage on schema sqlrag_internal to anon, authenticated;
 revoke all on all tables in schema sqlrag_internal from public, anon, authenticated;
 
 create or replace function sqlrag_internal.verify_server_secret()
@@ -244,7 +245,7 @@ create or replace function public.exec_sqlrag_readonly(
 )
 returns jsonb
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $$
 declare
@@ -266,11 +267,11 @@ begin
     raise exception 'Multiple statements are forbidden';
   end if;
 
-  if cleaned !~* '^(select|with)\b' then
+  if cleaned !~* '^(select|with)\y' then
     raise exception 'Only SELECT or WITH queries are allowed';
   end if;
 
-  if cleaned ~* '\b(insert|update|delete|drop|alter|truncate|create|grant|revoke|copy|merge|call|pragma|pg_sleep|dblink|lo_import|lo_export|pg_read_file|information_schema|pg_catalog|pg_shadow|sqlrag_internal|app_config|into\s+outfile|into\s+dumpfile|for\s+update)\b' then
+  if cleaned ~* '\y(insert|update|delete|drop|alter|truncate|create|grant|revoke|copy|merge|call|pragma|pg_sleep|dblink|lo_import|lo_export|pg_read_file|information_schema|pg_catalog|pg_shadow|sqlrag_internal|app_config|into\s+outfile|into\s+dumpfile|for\s+update)\y' then
     raise exception 'Forbidden SQL operation or catalog reference';
   end if;
 
@@ -303,7 +304,7 @@ begin
     p_demo_workspace_id, p_workspace_id
   );
 
-  if cleaned ~* '^with\b' then
+  if cleaned ~* '^with\y' then
     cleaned := regexp_replace(cleaned, '^with\s+', '', 'i');
     wrapped_sql := 'with ' || cte_prefix || ', ' || cleaned;
   else
@@ -335,7 +336,7 @@ returns table (
   similarity double precision
 )
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $$
 declare
