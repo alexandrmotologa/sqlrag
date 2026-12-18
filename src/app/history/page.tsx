@@ -182,7 +182,7 @@ export default function HistoryPage() {
         </div>
       ) : (
         <>
-          <section className="overflow-hidden rounded-lg border border-[#CBD5E1] bg-white shadow-sm">
+          <section className="relative overflow-hidden rounded-lg border border-[#CBD5E1] bg-white shadow-sm">
             <div className="border-b border-[#CBD5E1] bg-[#F8FAFC] px-4 py-3">
               <h2 className="text-sm font-semibold text-[#0F172A]">
                 SQL &amp; pgvector Execution History ({filteredAudits.length})
@@ -271,7 +271,7 @@ export default function HistoryPage() {
                           <td className="no-print whitespace-nowrap px-3.5 py-3">
                             <Link
                               href={`/?q=${encodeURIComponent(row.question)}&dialect=${row.dialect}`}
-                              className="no-wrap-ctrl inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-xs font-medium text-[#0F172A] transition-colors hover:border-[#2563EB] hover:text-[#1D4ED8]"
+                              className="no-wrap-ctrl relative inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-xs font-medium text-[#0F172A] transition-colors hover:border-[#2563EB] hover:text-[#1D4ED8]"
                             >
                               <ArrowCounterClockwise size={13} aria-hidden="true" />
                               <span>
@@ -289,7 +289,7 @@ export default function HistoryPage() {
           </section>
 
           {outbox.length > 0 && (
-            <section className="overflow-hidden rounded-lg border border-[#CBD5E1] bg-white shadow-sm">
+            <section className="relative overflow-hidden rounded-lg border border-[#CBD5E1] bg-white shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#CBD5E1] bg-[#F8FAFC] px-4 py-3">
                 <h2 className="text-sm font-semibold text-[#0F172A]">Finance &amp; Ops Outbox Decisions</h2>
                 {outboxToast && (
@@ -346,7 +346,7 @@ export default function HistoryPage() {
                                   type="button"
                                   disabled={busy}
                                   onClick={() => void handleResolveOutbox(item.id, "approve")}
-                                  className="no-wrap-ctrl inline-flex cursor-pointer items-center gap-1 rounded bg-[#0F766E] px-2.5 py-1 text-xs font-semibold text-white transition-colors hover:bg-[#115E59] disabled:opacity-50"
+                                  className="no-wrap-ctrl relative inline-flex cursor-pointer items-center gap-1 rounded bg-[#0F766E] px-2.5 py-1 text-xs font-semibold text-white transition-colors hover:bg-[#115E59] disabled:opacity-50"
                                 >
                                   <CheckCircle size={13} weight="bold" aria-hidden="true" />
                                   <span>
@@ -357,7 +357,7 @@ export default function HistoryPage() {
                                   type="button"
                                   disabled={busy}
                                   onClick={() => void handleResolveOutbox(item.id, "reject")}
-                                  className="no-wrap-ctrl inline-flex cursor-pointer items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-xs font-medium text-[#334155] transition-colors hover:bg-[#FEF2F2] hover:text-[#B91C1C] disabled:opacity-50"
+                                  className="no-wrap-ctrl relative inline-flex cursor-pointer items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-xs font-medium text-[#334155] transition-colors hover:bg-[#FEF2F2] hover:text-[#B91C1C] disabled:opacity-50"
                                 >
                                   <XCircle size={13} aria-hidden="true" />
                                   <span>

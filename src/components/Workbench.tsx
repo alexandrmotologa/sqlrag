@@ -685,7 +685,7 @@ export function Workbench() {
                             type="button"
                             disabled={busy}
                             onClick={() => void handleOutboxAction(prop.id, "approve")}
-                            className="no-wrap-ctrl inline-flex cursor-pointer items-center gap-1.5 rounded bg-[#0F766E] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#115E59] disabled:opacity-50"
+                            className="no-wrap-ctrl relative inline-flex cursor-pointer items-center gap-1.5 rounded bg-[#0F766E] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#115E59] disabled:opacity-50"
                           >
                             <CheckCircle size={14} weight="bold" aria-hidden="true" />
                             <span>
@@ -697,7 +697,7 @@ export function Workbench() {
                             type="button"
                             disabled={busy}
                             onClick={() => void handleOutboxAction(prop.id, "reject")}
-                            className="no-wrap-ctrl inline-flex cursor-pointer items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs font-medium text-[#334155] transition-colors hover:bg-[#FEF2F2] hover:text-[#B91C1C] disabled:opacity-50"
+                            className="no-wrap-ctrl relative inline-flex cursor-pointer items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs font-medium text-[#334155] transition-colors hover:bg-[#FEF2F2] hover:text-[#B91C1C] disabled:opacity-50"
                           >
                             <XCircle size={14} aria-hidden="true" />
                             <span>
