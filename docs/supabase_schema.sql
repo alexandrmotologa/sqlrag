@@ -1,4 +1,4 @@
--- sqlrag isolated schema for Supabase PostgreSQL + pgvector (testeazycode project)
+-- sqlrag isolated schema for Supabase PostgreSQL + pgvector
 -- Enables pgvector, creates isolated sqlrag_* tables, HNSW index, RLS, and safe RPC functions.
 
 create extension if not exists vector with schema extensions;

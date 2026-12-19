@@ -4,15 +4,15 @@
 
 ## Ecosystem Positioning (Zero Overlap)
 
-Across the `B:\workgit` workspace, related tools solve narrower problems:
-- `queryproof` (Go): Verifies and falsifies Text-to-SQL outputs against warehouse schemas without `pgvector` retrieval or PostgreSQL/MySQL live dual-dialect routing.
-- `querylens` (Java/Netty): Inspects PostgreSQL wire-protocol traffic for N+1 anti-patterns.
-- `sqlloom` (Go): Implements a PostgreSQL 3.0 wire-protocol storage engine.
-- `dblens`: Terminal database client and virtualized data grid.
-- `ragdoctor` (Python): Audits static document corpora for contradictions and dead chunks.
-- `ragfuzz` (Go): Adversarial fuzzer for RAG pipelines.
-- `temporag`: Bi-temporal `tstzrange` and `pgvector` retrieval for effective-dated policies.
-- `tenantrag`: Multi-tenant RBAC and PostgreSQL RLS `pgvector` + `tsvector` RRF gateway.
+Related companion tools solve narrower problems:
+- [queryproof](https://github.com/alexandrmotologa/queryproof) (Go): Verifies and falsifies Text-to-SQL outputs against warehouse schemas without `pgvector` retrieval or PostgreSQL/MySQL live dual-dialect routing.
+- [querylens](https://github.com/alexandrmotologa/querylens) (Java/Netty): Inspects PostgreSQL wire-protocol traffic for N+1 anti-patterns.
+- [sqlloom](https://github.com/alexandrmotologa/sqlloom) (Go): Implements a PostgreSQL 3.0 wire-protocol storage engine.
+- [dblens](https://github.com/alexandrmotologa/dblens): Terminal database client and virtualized data grid.
+- [ragdoctor](https://github.com/alexandrmotologa/ragdoctor) (Python): Audits static document corpora for contradictions and dead chunks.
+- [ragfuzz](https://github.com/alexandrmotologa/ragfuzz) (Go): Adversarial fuzzer for RAG pipelines.
+- [temporag](https://github.com/alexandrmotologa/temporag): Bi-temporal `tstzrange` and `pgvector` retrieval for effective-dated policies.
+- [tenantrag](https://github.com/alexandrmotologa/tenantrag): Multi-tenant RBAC and PostgreSQL RLS `pgvector` + `tsvector` RRF gateway.
 
 `sqlrag` connects both worlds: it plans structured SQL queries, validates them deterministically through `sqlglot` AST rules across PostgreSQL and MySQL dialects, executes the safe SQL, extracts the exact returned entity IDs, filters `pgvector` cosine similarity search strictly to those IDs, and merges table cells with verbatim contract quotes.
 
@@ -52,7 +52,7 @@ User Question + Dialect (postgresql | mysql)
 
 ## Persistence Modes
 
-1. **PostgreSQL + `pgvector` (Supabase `testeazycode`)**:
+1. **PostgreSQL + `pgvector` (Supabase Postgres)**:
    - Uses isolated `sqlrag_*` tables in `public` protected by Row-Level Security and an internal header secret (`sqlrag_internal.verify_server_secret()`).
    - Stores 384-dimensional embeddings in `sqlrag_doc_chunks.embedding` indexed with `HNSW (vector_cosine_ops)`.
    - Executes validated SQL through `public.exec_sqlrag_readonly` with a `500 ms` statement timeout.

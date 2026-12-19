@@ -42,16 +42,16 @@ Standard RAG pipelines struggle when a question requires both relational math an
 
 ## Ecosystem Positioning (Zero Overlap)
 
-Within the `B:\workgit` repository suite, `sqlrag` solves dual-plane SQL + vector routing without duplicating sibling projects:
+`sqlrag` solves dual-plane SQL + vector routing without duplicating companion projects:
 
 | Project | Stack | Focus | Overlap with `sqlrag` |
 | --- | --- | --- | --- |
-| `queryproof` | Go + React | Text-to-SQL warehouse falsification | No `pgvector`, no dual-dialect PG/MySQL RAG fusion |
-| `querylens` | Java + Netty | PostgreSQL wire proxy and N+1 detector | Wire-level telemetry, no NL-to-SQL or RAG |
-| `sqlloom` | Go + React | PostgreSQL 3.0 storage engine | Storage engine, no hybrid vector routing |
-| `ragdoctor` | Python | Static corpus contradiction and dead-chunk audit | Offline corpus QA, no live SQL AST guard |
-| `temporag` | Python + Next.js | Bi-temporal `tstzrange` + `pgvector` policy history | Time-travel policies, no SQL AST gate |
-| `tenantrag` | Python + Next.js | Multi-tenant RBAC + `tsvector` RRF gateway | Tenant RLS search, no Text-to-SQL planner |
+| [queryproof](https://github.com/alexandrmotologa/queryproof) | Go + React | Text-to-SQL warehouse falsification | No `pgvector`, no dual-dialect PG/MySQL RAG fusion |
+| [querylens](https://github.com/alexandrmotologa/querylens) | Java + Netty | PostgreSQL wire proxy and N+1 detector | Wire-level telemetry, no NL-to-SQL or RAG |
+| [sqlloom](https://github.com/alexandrmotologa/sqlloom) | Go + React | PostgreSQL 3.0 storage engine | Storage engine, no hybrid vector routing |
+| [ragdoctor](https://github.com/alexandrmotologa/ragdoctor) | Python | Static corpus contradiction and dead-chunk audit | Offline corpus QA, no live SQL AST guard |
+| [temporag](https://github.com/alexandrmotologa/temporag) | Python + Next.js | Bi-temporal `tstzrange` + `pgvector` policy history | Time-travel policies, no SQL AST gate |
+| [tenantrag](https://github.com/alexandrmotologa/tenantrag) | Python + Next.js | Multi-tenant RBAC + `tsvector` RRF gateway | Tenant RLS search, no Text-to-SQL planner |
 | `sqlrag` | Python 3.12 + Next.js | Hybrid AST-verified SQL + entity-scoped `pgvector` | Unique dual-plane SQL/vector router |
 
 ## Workbench Walkthrough

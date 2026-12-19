@@ -2,7 +2,7 @@
 
 > Dual-plane hybrid query router fusing AST-verified read-only SQL (PostgreSQL & MySQL dialects) with `pgvector` unstructured document retrieval.
 > Target positioning: Applied AI Engineer, RAG & Data Systems Architect, Full-Stack Python + Next.js Developer.
-> Ecosystem synergy: Answers multi-part business questions spanning **structured SQL tables + unstructured `pgvector` documents** in one grounded response, maintaining 0% overlap with `queryproof` (Go pure Text-to-SQL falsifier), `pglite-studio` (in-browser WASM SQL IDE), and `n8n-enterprise-ai-pack`.
+> Ecosystem synergy: Answers multi-part business questions spanning **structured SQL tables + unstructured `pgvector` documents** in one grounded response, maintaining 0% overlap with [queryproof](https://github.com/alexandrmotologa/queryproof) (Go pure Text-to-SQL falsifier), [pglite-studio](https://github.com/alexandrmotologa/pglite-studio) (in-browser WASM SQL IDE), and [n8n-enterprise-ai-pack](https://github.com/alexandrmotologa/n8n-enterprise-ai-pack).
 
 ## 1. Executive Summary and Strategic Positioning
 
@@ -12,16 +12,16 @@ SaaS startups aggregating customer operational data encounter an immediate split
 2. **Pure Text-to-SQL cannot read contracts or policies:** Generating SQL against relational order/ticket tables retrieves numeric metrics (`3 outages, EUR 48,000 ARR`), but misses unstructured contract clauses stored in PDFs and Markdown SLAs.
 3. **Unsafe LLM-generated SQL:** Letting an LLM execute raw unparsed SQL risks destructive DDL/DML mutations (`DROP`, `DELETE`, `UPDATE`), stacked queries, `SELECT *` unbounded dumps, and dialect mismatches between **PostgreSQL** and **MySQL**.
 
-### 1.2 Ecosystem Audit Across `B:\workgit` & Existing Repositories (0% Overlap)
-An audit of the local `B:\workgit` ecosystem confirms zero functional duplication across SQL, database, and RAG repositories:
-- `queryproof`: Go deterministic Text-to-SQL verification and falsification engine for data warehouses, with no `pgvector` document retrieval, no PostgreSQL/MySQL live dual-dialect routing, and no Python FastAPI synthesis pipeline.
-- `querylens`: Java 21 Netty PostgreSQL wire-protocol proxy and N+1 anti-pattern detector.
-- `sqlloom`: Go PostgreSQL 3.0 wire-protocol storage engine with React 19 UI.
-- `dblens`: Universal terminal database studio and virtualized data grid across SQL/KV engines.
-- `planforge` / `indexlens` / `pg-lockguard`: Low-level SQL `EXPLAIN`, index, and lock diagnostics.
-- `ragdoctor` / `ragfuzz`: Offline knowledge-rot contradiction auditor (Python) and adversarial RAG fuzzer (Go).
-- `temporag`: Bi-temporal `tstzrange` + `pgvector` time-travel retrieval engine for effective-dated policies.
-- `tenantrag`: Multi-tenant RBAC and PostgreSQL Row-Level Security `pgvector` + `tsvector` RRF gateway.
+### 1.2 Ecosystem Positioning (0% Overlap)
+Positioned against related SQL, database, and RAG repositories with zero functional duplication:
+- [queryproof](https://github.com/alexandrmotologa/queryproof): Go deterministic Text-to-SQL verification and falsification engine for data warehouses, with no `pgvector` document retrieval, no PostgreSQL/MySQL live dual-dialect routing, and no Python FastAPI synthesis pipeline.
+- [querylens](https://github.com/alexandrmotologa/querylens): Java 21 Netty PostgreSQL wire-protocol proxy and N+1 anti-pattern detector.
+- [sqlloom](https://github.com/alexandrmotologa/sqlloom): Go PostgreSQL 3.0 wire-protocol storage engine with React 19 UI.
+- [dblens](https://github.com/alexandrmotologa/dblens): Universal terminal database studio and virtualized data grid across SQL/KV engines.
+- [planforge](https://github.com/alexandrmotologa/planforge) / [indexlens](https://github.com/alexandrmotologa/indexlens) / [pg-lockguard](https://github.com/alexandrmotologa/pg-lockguard): Low-level SQL `EXPLAIN`, index, and lock diagnostics.
+- [ragdoctor](https://github.com/alexandrmotologa/ragdoctor) / [ragfuzz](https://github.com/alexandrmotologa/ragfuzz): Offline knowledge-rot contradiction auditor (Python) and adversarial RAG fuzzer (Go).
+- [temporag](https://github.com/alexandrmotologa/temporag): Bi-temporal `tstzrange` + `pgvector` time-travel retrieval engine for effective-dated policies.
+- [tenantrag](https://github.com/alexandrmotologa/tenantrag): Multi-tenant RBAC and PostgreSQL Row-Level Security `pgvector` + `tsvector` RRF gateway.
 - `sqlrag` (this project): A **Python 3.12 (`FastAPI`) + Next.js + PostgreSQL (`pgvector`)** **Dual-Plane Query Router**. It classifies natural-language questions into `STRUCTURED_SQL`, `UNSTRUCTURED_PGVECTOR`, or `HYBRID_SQL_PLUS_RAG`, validates and transpiles SQL ASTs across **PostgreSQL** and **MySQL** via `sqlglot` (`SELECT` + explicit `LIMIT <= 100` allowlist), executes parameterized relational queries, scopes `pgvector` cosine retrieval strictly to the returned entity IDs, and fuses SQL cells with verbatim contract quotes into one cited response.
 
 ### 1.3 Portfolio, GitHub and LinkedIn Positioning
@@ -62,7 +62,7 @@ An audit of the local `B:\workgit` ecosystem confirms zero functional duplicatio
                                       |
                                       v
 +-----------------------------------------------------------------------+
-|   PostgreSQL + pgvector (`sqlrag_*` tables in Supabase `testeazycode`)|
+|   PostgreSQL + pgvector (`sqlrag_*` tables in Supabase Postgres)      |
 |   Structured Tables (accounts, invoices, incidents) + `doc_chunks`    |
 +-----------------------------------------------------------------------+
 ```
@@ -112,13 +112,13 @@ An audit of the local `B:\workgit` ecosystem confirms zero functional duplicatio
 
 ### 5.2 Hybrid Vercel Deployment Architecture & Persistence
 - **Local & Vercel Architecture:** Root Next.js (`src/app/`) frontend paired with **Python 3.12 FastAPI** serverless entrypoint (`api/index.py` + `vercel.json` routing `/api/(.*)` -> `/api/index.py`; local `next.config.ts` dev rewrite forwarding `/api/*` to local `uvicorn sqlrag.server:app --port 8000`).
-- **Supabase Persistence:** Isolated `sqlrag_*` tables in `testeazycode` (`testeazycode-apps` / `sudzuehzbxdtnhyhgrxn`) using real `vector(384)` / `pgvector` column + `HNSW` cosine index (`sqlrag_doc_chunks`), structured demo tables (`sqlrag_accounts`, `sqlrag_invoices`, `sqlrag_incidents`), and RLS policies.
+- **Supabase Persistence:** Isolated `sqlrag_*` tables in Supabase Postgres using real `vector(384)` / `pgvector` column + `HNSW` cosine index (`sqlrag_doc_chunks`), structured demo tables (`sqlrag_accounts`, `sqlrag_invoices`, `sqlrag_incidents`), and RLS policies.
 - **Responsive & WCAG 2.1 AA:** Verified on live Vercel across `320px` to `1920px` (`0` overflow, `white-space: nowrap; flex-shrink: 0` on controls) + `accesslumens` (`0` Critical/Serious).
 
 ## 6. Directory Structure
 
 ```text
-B:\workgit\sqlrag\
+sqlrag/
 ├── api/
 │   └── index.py                             # Vercel Python FastAPI ASGI entrypoint
 ├── sqlrag/
@@ -156,8 +156,8 @@ B:\workgit\sqlrag\
 1. **Phase 1: Python FastAPI Engine, `sqlglot` AST Guard & `pgvector` Retriever (`sqlrag/`, `tests/`)**
    - Implement strict AST read-only validation (blocking DDL/DML/stacked queries), PostgreSQL/MySQL dialect planner, deterministic local embeddings + Supabase `pgvector` queries, and full `pytest` coverage (`python -m venv .venv`).
 2. **Phase 2: Supabase `pgvector` Schema, Seed Data & API Routes**
-   - Provision isolated `sqlrag_*` tables + HNSW `pgvector` index in `testeazycode` Supabase, wire rate limits and anti-SSRF webhook outbox, and verify `/api/health`, `/api/query`, `/api/ingest`.
+   - Provision isolated `sqlrag_*` tables + HNSW `pgvector` index in Supabase Postgres, wire rate limits and anti-SSRF webhook outbox, and verify `/api/health`, `/api/query`, `/api/ingest`.
 3. **Phase 3: Next.js Dual-Plane Workbench (`src/`)**
    - Build responsive Dual-Plane Split Executor, PostgreSQL/MySQL SQL inspector, schema ER explorer, custom upload modal, and CSV/A4 audit exports.
-4. **Phase 4: Live Vercel Audit, Branding, Media & Portfolio Sync**
-   - Verify `pytest`, `tsc --noEmit`, `eslint .`, `next build`, deploy live on Vercel, run Playwright 6-viewport responsive check + `accesslumens`, create logo/screenshots/demo GIF (`docs/images/sqlrag_demo.gif`), update README, sync `mtlg-site` + `mtlglabs-space`, and broadcast via `B:\workgit\broadcast_x.js`.
+4. **Phase 4: Live Vercel Audit, Branding, Media & Release**
+   - Verify `pytest`, `tsc --noEmit`, `eslint .`, `next build`, deploy live on Vercel, run Playwright 6-viewport responsive check + `accesslumens`, create logo/screenshots/demo GIF (`docs/images/sqlrag_demo.gif`), and update README.
